@@ -3,7 +3,7 @@
 using System; using System.Collections.Generic; using System.Data; using System.IO; using System.Web.Script.Serialization; using System.Diagnostics; using System.Drawing; using System.Linq; using System.Net; using System.Runtime.InteropServices; using System.Text.RegularExpressions; using System.Windows.Forms;
 
 partial class SotfModsManager : Form {
-    const string AppVersion = "0.9.1", SiteUrl = "https://sotf-mods.com", RepoUrl = "https://github.com/ChoqueCastroLD/sotf-mods-manager";
+    const string AppVersion = "0.9.2", SiteUrl = "https://sotf-mods.com", DiscordUrl = "https://huboftheforest.com/invite", RepoUrl = "https://github.com/ChoqueCastroLD/sotf-mods-manager";
     Label loaderState = new Label { Dock = DockStyle.Fill, ForeColor = Muted, Font = F(9.5f) }, deps = new Label { Dock = DockStyle.Right, Width = 330, ForeColor = Muted, Font = F(9f), TextAlign = ContentAlignment.MiddleLeft };
     TextBox gamePath = Box(), version = Box(), search = Box();
     FlowLayoutPanel settings = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, BackColor = Surface, Padding = new Padding(21, 0, 24, 14), Visible = false };
@@ -24,7 +24,7 @@ partial class SotfModsManager : Form {
         play = Btn(Play, "Play", PlayGame, Red, 120); play.Dock = DockStyle.Right;
         loaderBtn = Btn(Reload, "Install", () => Run("Installing RedLoader", InstallLoader), Red, 170);
         var header = Strip(72, 40, Surface, loaderState, new Label { Text = "RedLoader", Dock = DockStyle.Top, Height = 22, Font = F(10.5f, true) }, deps, // one bar: logo, RedLoader state, its actions, Play
-            Group(DockStyle.Right, loaderBtn, SetupLogs(), Btn(Gear, null, () => settings.Visible = !settings.Visible, Raised, 46, "Settings")), new Panel { Dock = DockStyle.Right, Width = 12 }, play, logo);
+            Group(DockStyle.Right, loaderBtn, SetupLogs(), Btn(ChatIcon, null, () => Process.Start(DiscordUrl), Raised, 46, "Join the Discord"), Btn(Gear, null, () => settings.Visible = !settings.Visible, Raised, 46, "Settings")), new Panel { Dock = DockStyle.Right, Width = 12 }, play, logo);
         var defenderInfo = new Label { Text = InfoIcon.ToString(), Font = new Font(IconFont, 11f), ForeColor = Muted, AutoSize = true, Margin = new Padding(6, 24, 0, 0), Cursor = Cursors.Help };
         tip.SetToolTip(defenderInfo, "Microsoft Defender scans every RedLoader file the first time the game starts,\nwhich can take minutes. Excluding the game folder skips that scan. Asks for admin rights.");
         var browse = Btn(Folder, null, Browse, Raised, 40, "Choose folder"); browse.Margin = new Padding(3, 4, 3, 3); var versionField = Field(version, 140);

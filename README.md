@@ -15,7 +15,7 @@ Installs RedLoader and every mod and build on [sotf-mods.com](https://sotf-mods.
 ![No dependencies](https://img.shields.io/badge/dependencies-none-342a2a?style=flat-square)
 [![sotf-mods.com](https://img.shields.io/badge/mods-sotf--mods.com-b3231a?style=flat-square)](https://sotf-mods.com)
 
-[**Download for Windows**](https://github.com/ChoqueCastroLD/sotf-mods-manager/releases/latest/download/SotfModsManager.exe) &nbsp;&nbsp;|&nbsp;&nbsp; [Browse mods](https://sotf-mods.com) &nbsp;&nbsp;|&nbsp;&nbsp; [Report a problem](https://github.com/ChoqueCastroLD/sotf-mods-manager/issues)
+[**Download for Windows**](https://github.com/ChoqueCastroLD/sotf-mods-manager/releases/latest/download/SotfModsManager.exe) &nbsp;&nbsp;|&nbsp;&nbsp; [Browse mods](https://sotf-mods.com) &nbsp;&nbsp;|&nbsp;&nbsp; [Report a problem](https://github.com/ChoqueCastroLD/sotf-mods-manager/issues) &nbsp;&nbsp;|&nbsp;&nbsp; [Discord](https://huboftheforest.com/invite)
 
 <br>
 
