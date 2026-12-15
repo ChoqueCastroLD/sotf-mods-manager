@@ -36,6 +36,7 @@ partial class SotfModsManager : Form {
         Controls.AddRange(SetupList().Concat(new Control[] { settings, header }).ToArray()); // docked bottom to top
         gamePath.TextChanged += (s, e) => RefreshState(); Resize += (s, e) => LayoutToasts();
         gamePath.Text = FindGame(); RefreshState(); if (Valid) TryDelete(Undo); // leftover from an uninstall that was not undone
+        gamePath.TextChanged += (s, e) => { if (Valid) SaveGame(Game); }; // a folder the user chose or typed is used first on the next start
         Load += async (s, e) => { LoadMods(); latest = await LatestTag("ToniMacaroni/RedLoader"); RefreshState(); var me = await LatestTag("ChoqueCastroLD/sotf-mods-manager");
             if (Newer(me, AppVersion)) Toast(InfoIcon, "SotF Mods Manager " + me + " is available", "Download", () => Process.Start(RepoUrl + "/releases/latest")); };
     }

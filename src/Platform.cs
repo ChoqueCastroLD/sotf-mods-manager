@@ -28,13 +28,52 @@ partial class SotfModsManager {
         try { using (var web = Web()) return Regex.Match(await web.DownloadStringTaskAsync("https://api.github.com/repos/" + repo + "/releases/latest"), "\"tag_name\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value; } catch { return null; } }
     static bool VcInstalled() { // Visual C++ 2015-2022 x64, needed by RedLoader's native splash screen
         using (var k = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64")) return k != null && Equals(k.GetValue("Installed"), 1); }
-    static string FindGame() { // Steam uninstall key first, then every Steam library listed in libraryfolders.vdf
-        var loc = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1326470", "InstallLocation", null) as string;
-        if (loc != null && Directory.Exists(loc)) return loc;
-        var vdf = Path.Combine(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", "") as string ?? "", @"steamapps\libraryfolders.vdf");
-        var libs = File.Exists(vdf) ? Regex.Matches(File.ReadAllText(vdf), "\"path\"\\s+\"(.+?)\"").Cast<Match>().Select(m => m.Groups[1].Value.Replace(@"\\", @"\")) : new string[0];
-        return libs.Select(l => Path.Combine(l, @"steamapps\common\Sons Of The Forest")).FirstOrDefault(Directory.Exists) ?? "";
+    // Finding the game. Order: the folder the user chose before (saved), Steam's uninstall key (both registry views), every Steam library in
+    // libraryfolders.vdf (appmanifest installdir, then the default folder name), then the usual library folders on every fixed drive.
+    // A folder only counts if SonsOfTheForest.exe is in it, so a leftover empty folder on C: no longer hides the real install.
+    const string GameExe = "SonsOfTheForest.exe", AppId = "1326470";
+    static readonly string SavedGameFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"SotfModsManager\game-folder.txt");
+    static bool HasGame(string dir) { try { return !string.IsNullOrWhiteSpace(dir) && File.Exists(Path.Combine(dir.Trim(), GameExe)); } catch { return false; } }
+    static string SavedGame() { try { return File.Exists(SavedGameFile) ? File.ReadAllText(SavedGameFile).Trim() : null; } catch { return null; } }
+    static void SaveGame(string dir) { // remembered so the next start uses it, even when Steam can't tell where the game is
+        try { dir = Path.GetFullPath(dir.Trim()).TrimEnd('\\'); if (!HasGame(dir) || string.Equals(dir, SavedGame(), StringComparison.OrdinalIgnoreCase)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(SavedGameFile)); File.WriteAllText(SavedGameFile, dir); } catch { }
     }
-    void Browse() { using (var d = new FolderBrowserDialog()) if (d.ShowDialog() == DialogResult.OK) gamePath.Text = d.SelectedPath; }
+    static string FindGame() { var dir = GameCandidates().FirstOrDefault(HasGame); return dir == null ? "" : Path.GetFullPath(dir.Trim()).TrimEnd('\\'); }
+    static IEnumerable<string> GameCandidates() { // lazy: stops at the first folder that has the game
+        yield return SavedGame();
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 }) yield return RegValue(RegistryHive.LocalMachine, view, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App " + AppId, "InstallLocation");
+        foreach (var lib in SteamLibraries()) foreach (var dir in InLibrary(lib)) yield return dir;
+        foreach (var d in FixedDrives()) foreach (var lib in new[] { "SteamLibrary", "Steam", @"Games\SteamLibrary", @"Games\Steam", @"Program Files (x86)\Steam", @"Program Files\Steam" })
+            yield return Path.Combine(d, lib, @"steamapps\common\Sons Of The Forest");
+    }
+    static IEnumerable<string> InLibrary(string lib) { // the appmanifest names the folder; the default name covers a missing or unreadable manifest
+        string dir = null;
+        try { var acf = Path.Combine(lib, @"steamapps\appmanifest_" + AppId + ".acf"); var m = File.Exists(acf) ? Regex.Match(File.ReadAllText(acf), @"""installdir""\s+""([^""]+)""") : Match.Empty;
+            if (m.Success) dir = Path.Combine(lib, @"steamapps\common", m.Groups[1].Value.Replace(@"\\", @"\")); } catch { }
+        if (dir != null) yield return dir; yield return Path.Combine(lib, @"steamapps\common\Sons Of The Forest");
+    }
+    static List<string> SteamLibraries() { // Steam's own folder, then every library in its libraryfolders.vdf ("path" entries, and the old "1" "D:\\..." format)
+        var libs = new List<string>();
+        foreach (var steam in new[] { RegValue(RegistryHive.CurrentUser, RegistryView.Default, @"Software\Valve\Steam", "SteamPath"),
+                RegValue(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Valve\Steam", "InstallPath"), RegValue(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Valve\Steam", "InstallPath") }) {
+            if (string.IsNullOrWhiteSpace(steam)) continue; AddDir(libs, steam);
+            try { foreach (var vdf in new[] { @"steamapps\libraryfolders.vdf", @"config\libraryfolders.vdf" }.Select(f => Path.Combine(steam, f)).Where(File.Exists))
+                    foreach (Match m in Regex.Matches(File.ReadAllText(vdf), @"""(?:path|\d+)""[ \t]+""((?:[^""\\\r\n]|\\.)+)""" /* key and value on one line */)) {
+                        var v = m.Groups[1].Value.Replace(@"\\", @"\"); if (v.Contains(@":\") || v.StartsWith(@"\\")) AddDir(libs, v); } } catch { } // "apps" entries are numbers, not paths
+        }
+        return libs;
+    }
+    static void AddDir(List<string> dirs, string dir) { try { dir = Path.GetFullPath(dir.Replace('/', '\\')).TrimEnd('\\'); if (!dirs.Contains(dir, StringComparer.OrdinalIgnoreCase)) dirs.Add(dir); } catch { } }
+    static string RegValue(RegistryHive hive, RegistryView view, string key, string name) {
+        try { using (var b = RegistryKey.OpenBaseKey(hive, view)) using (var k = b.OpenSubKey(key)) return k == null ? null : k.GetValue(name) as string; } catch { return null; } }
+    static IEnumerable<string> FixedDrives() { try { return DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.RootDirectory.FullName).ToList(); } catch { return new string[0]; } }
+    void Browse() { // the folder with SonsOfTheForest.exe; picking a Steam library, its steamapps or its common folder works too
+        using (var d = new FolderBrowserDialog { Description = "Choose the Sons of the Forest folder (the one with " + GameExe + ")", SelectedPath = Valid ? Game : "" }) {
+            if (d.ShowDialog(this) != DialogResult.OK) return; var pick = d.SelectedPath;
+            var hit = new[] { pick, Path.Combine(pick, "Sons Of The Forest"), Path.Combine(pick, @"common\Sons Of The Forest") }.Concat(InLibrary(pick)).FirstOrDefault(HasGame);
+            gamePath.Text = hit ?? pick; if (hit == null) Toast(Fail, GameExe + " is not in that folder. Choose the folder the game is installed in.");
+        }
+    }
     void Open(string sub) { var p = Path.Combine(Game, sub); if (Valid && Directory.Exists(p)) Process.Start(p); else Toast(Fail, "Folder not found: " + p); }
 }

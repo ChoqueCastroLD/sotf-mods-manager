@@ -71,7 +71,7 @@ Installs RedLoader and every mod and build on [sotf-mods.com](https://sotf-mods.
 3. Click **Install** on the mods you want, or on a build in the **Builds** tab. Their dependencies come along.
 4. Click **Play**. The first start with RedLoader can take a few minutes.
 
-The manager finds your game through Steam. If it can't, choose the game folder in settings (the gear button).
+The manager finds your game through Steam, on any drive. If it can't, choose the game folder in settings (the gear button). The folder you choose is remembered and used first the next time.
 
 > [!NOTE]
 > Windows SmartScreen may warn you the first time because the exe isn't signed. Click **More info**, then **Run anyway**. The [whole source code](src) is here, and you can build it yourself with one command.
@@ -196,7 +196,7 @@ The C# compiler that ships with Windows (.NET Framework 4.8) builds `SotfModsMan
 
 How it works:
 
-1. Finds the game through Steam's uninstall registry key (AppID 1326470), then every library in `libraryfolders.vdf`.
+1. Finds the game: the folder you chose before (saved in `%LOCALAPPDATA%\SotfModsManager\game-folder.txt`), Steam's uninstall registry key (AppID 1326470), every library in Steam's `libraryfolders.vdf`, then the usual `SteamLibrary` folders on each drive. A folder only counts if it has `SonsOfTheForest.exe`.
 2. Reads mods and builds from the sotf-mods.com API (`/api/mods?type=Mod`, `type=Library` and `type=Build`, plus `nsfw=true` for NSFW ones; libraries such as SonsAxLib live in `Mods/Libs`) and downloads them from there.
 3. Builds are BuildShare `.json` files; one counts as installed when a file in `LocalBuildings` has its `Guid`.
 4. Reads installed versions from `_Redloader/info.json` and each mod's `manifest.json`.
