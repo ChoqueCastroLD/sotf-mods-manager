@@ -19,6 +19,16 @@ Installs RedLoader and every mod and build on [sotf-mods.com](https://sotf-mods.
 
 <br>
 
+> [!IMPORTANT]
+> **The SotF Mods Manager is replaced by the [SotF Mods Launcher](https://sotf-mods.com/launcher).**
+> Mods, modpacks, profiles and a server browser, right in the game's own menu: it opens when you press Play in Steam.
+> Version 1.0.0 is the last one of this app. Its **Install the launcher** button sets the launcher up in one click,
+> and your mods and Manager profiles come along. Once the launcher is installed this app steps aside: "Install with
+> launcher" links on sotf-mods.com open in the launcher, and RedLoader is no longer repaired over it.
+> Without this app, `SotF-Mods-Launcher-Setup.exe` from the
+> [launcher's releases](https://github.com/ChoqueCastroLD/sotf-mods-launcher/releases/latest) does the same.
+> [Launcher on GitHub](https://github.com/ChoqueCastroLD/sotf-mods-launcher)
+
 <img src="docs/main.png" alt="SotF Mods Manager main window" width="900">
 
 </div>

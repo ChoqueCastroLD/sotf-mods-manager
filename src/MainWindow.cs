@@ -3,7 +3,7 @@
 using System; using System.Collections.Generic; using System.Data; using System.IO; using System.Web.Script.Serialization; using System.Diagnostics; using System.Drawing; using System.Linq; using System.Net; using System.Runtime.InteropServices; using System.Text.RegularExpressions; using System.Windows.Forms;
 
 partial class SotfModsManager : Form {
-    const string AppVersion = "0.9.2", SiteUrl = "https://sotf-mods.com", DiscordUrl = "https://huboftheforest.com/invite", RepoUrl = "https://github.com/ChoqueCastroLD/sotf-mods-manager";
+    const string AppVersion = "1.0.0", SiteUrl = "https://sotf-mods.com", DiscordUrl = "https://huboftheforest.com/invite", RepoUrl = "https://github.com/ChoqueCastroLD/sotf-mods-manager";
     Label loaderState = new Label { Dock = DockStyle.Fill, ForeColor = Muted, Font = F(9.5f) }, deps = new Label { Dock = DockStyle.Right, Width = 330, ForeColor = Muted, Font = F(9f), TextAlign = ContentAlignment.MiddleLeft };
     TextBox gamePath = Box(), version = Box(), search = Box();
     FlowLayoutPanel settings = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, BackColor = Surface, Padding = new Padding(21, 0, 24, 14), Visible = false };
@@ -13,7 +13,10 @@ partial class SotfModsManager : Form {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, string lParam);
     [STAThread] static void Main(string[] args) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 6; // thumbnails download in parallel
-        Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Register(); opened = args.FirstOrDefault(); Application.Run(new SotfModsManager());
+        Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); opened = args.FirstOrDefault();
+        var game = FindGame(); // the launcher, once installed, owns sotfmm:// links and .sotfprofile files
+        if (LauncherIn(game)) { if (opened != null && opened.StartsWith("sotfmm://", StringComparison.OrdinalIgnoreCase) && HandOff(game, opened)) return; } else Register();
+        Application.Run(new SotfModsManager());
     }
 
     SotfModsManager() {
@@ -33,7 +36,7 @@ partial class SotfModsManager : Form {
                 Btn(Folder, "Game folder", () => Open(""), Raised, 140), Btn(Folder, "Mods folder", () => Open("Mods"), Raised, 140)), defenderInfo });
         foreach (var c in settings.Controls.OfType<Label>().Concat(new Control[] { browse, versionField })) settings.SetFlowBreak(c, true); // captions sit above their fields
         version.Text = "latest";
-        Controls.AddRange(SetupList().Concat(new Control[] { settings, header }).ToArray()); // docked bottom to top
+        Controls.AddRange(SetupList().Concat(new Control[] { settings, header, SetupLauncherBand() }).ToArray()); // docked bottom to top
         gamePath.TextChanged += (s, e) => RefreshState(); Resize += (s, e) => LayoutToasts();
         gamePath.Text = FindGame(); RefreshState(); if (Valid) TryDelete(Undo); // leftover from an uninstall that was not undone
         gamePath.TextChanged += (s, e) => { if (Valid) SaveGame(Game); }; // a folder the user chose or typed is used first on the next start
@@ -58,7 +61,7 @@ partial class SotfModsManager : Form {
             var id = Regex.Replace(Path.GetFileName(dll), @"\.dll(\.disabled)?$", "", RegexOptions.IgnoreCase); if (ById(id) != null) continue; var m = Manifest(id); Func<string, string> f = k => m.ContainsKey(k) ? m[k] as string : null;
             mods.Rows.Add(f("name") ?? id, f("author") ?? "", "Installed manually" + (f("author") == null ? "" : " by " + f("author")), 0, File.GetLastWriteTime(dll), "", f("version") ?? "unknown", IsOff(id) ? Disabled : Manual, id, "", "", "", "", "",
                 (f("description") ?? "") + "\n\nThis mod is not on sotf-mods.com, so it was installed by hand. The manager lists it but does not update or remove it. Its files are in the Mods folder.", "Mod", "", ""); }
-        if (keep != null) shown = ById(keep) ?? shown; if (!Valid) settings.Visible = true; Filter();
+        if (keep != null) shown = ById(keep) ?? shown; if (!Valid) settings.Visible = true; Filter(); RefreshLauncher();
     }
     bool IsOff(string id) { var dll = Path.Combine(Game, ModRel(id) + ".dll"); return Valid && !File.Exists(dll) && File.Exists(dll + Off); }
 }
