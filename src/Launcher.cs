@@ -5,7 +5,7 @@ using System; using System.Collections; using System.Collections.Generic; using 
 using System.Security.Cryptography; using System.Text; using System.Threading.Tasks; using System.Web.Script.Serialization; using System.Windows.Forms;
 
 partial class SotfModsManager {
-    const string LauncherPage = SiteUrl + "/launcher", LauncherRepo = "ChoqueCastroLD/sotf-mods-launcher";
+    const string LauncherPage = SiteUrl + "/launcher#from-manager", LauncherRepo = "ChoqueCastroLD/sotf-mods-launcher";
     Label launcherText; Button launcherInstall;
 
     // The launcher is RedLoader with a menu: its RedLoader.dll holds the type RedLoader.Launcher.LauncherWindow.
@@ -69,10 +69,5 @@ partial class SotfModsManager {
             if (!Running) Process.Start("steam://rungameid/1326470"); return true; } catch { return false; }
     }
 
-    async void OpenLauncherPage() { // sotf-mods.com/launcher when it is up, else the launcher's own page
-        var url = "https://github.com/" + LauncherRepo;
-        try { var req = (HttpWebRequest)WebRequest.Create(LauncherPage); req.Method = "HEAD"; req.UserAgent = "SotfModsManager/" + AppVersion; req.Timeout = 5000;
-            using (var r = (HttpWebResponse)await req.GetResponseAsync()) if ((int)r.StatusCode == 200) url = LauncherPage; } catch { }
-        Process.Start(url);
-    }
+    void OpenLauncherPage() { Process.Start(LauncherPage); } // the "Coming from SotF Mods Manager" part of sotf-mods.com/launcher
 }
